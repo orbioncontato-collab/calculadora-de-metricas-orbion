@@ -1,0 +1,150 @@
+/* ── Google Fonts ─────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Variáveis Orbion ─────────────────────────────────────────────────────── */
+:root {
+  --noturno:     #0A1123;
+  --estrategico: #295D86;
+  --orbital:     #74FAA5;
+  --profundo:    #265C58;
+  --bg:          #060c1a;
+  --card:        rgba(255, 255, 255, 0.038);
+  --card-hover:  rgba(255, 255, 255, 0.06);
+  --border:      rgba(116, 250, 165, 0.13);
+  --border-dim:  rgba(255, 255, 255, 0.07);
+  --muted:       #64748b;
+  --faint:       #334155;
+}
+
+/* ── Reset & Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  color: #fff;
+  background-color: var(--bg);
+
+  /* Atmospheric background: dot grid + radial glow */
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -8%, rgba(116,250,165,0.09) 0%, transparent 70%),
+    radial-gradient(circle at 1px 1px, rgba(116,250,165,0.055) 1px, transparent 0);
+  background-size: 100% 100%, 28px 28px;
+  background-attachment: fixed;
+
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* ── Números usam IBM Plex Mono ────────────────────────────────────────────── */
+.font-mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ── Remove spin buttons dos inputs numéricos ─────────────────────────────── */
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ── Scrollbar Orbion ─────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(116,250,165,0.25); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(116,250,165,0.5); }
+
+/* ── Animações de entrada (staggered) ─────────────────────────────────────── */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.anim-header    { animation: fadeSlideUp 0.55s cubic-bezier(.22,1,.36,1) both; animation-delay: 0.05s; }
+.anim-panel     { animation: fadeSlideUp 0.55s cubic-bezier(.22,1,.36,1) both; animation-delay: 0.12s; }
+.anim-card-1    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.18s; }
+.anim-card-2    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.24s; }
+.anim-card-3    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.30s; }
+.anim-card-4    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.36s; }
+.anim-card-5    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.42s; }
+.anim-card-6    { animation: fadeSlideUp 0.5s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.48s; }
+.anim-chart     { animation: fadeSlideUp 0.6s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.55s; }
+.anim-insights  { animation: fadeSlideUp 0.6s  cubic-bezier(.22,1,.36,1) both; animation-delay: 0.62s; }
+.anim-funnel    { animation: fadeSlideUp 0.55s cubic-bezier(.22,1,.36,1) both; animation-delay: 0.20s; }
+
+/* ── Card base ────────────────────────────────────────────────────────────── */
+.card-base {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.card-base:hover {
+  background: var(--card-hover);
+  border-color: rgba(116,250,165,0.22);
+}
+
+/* ── Input field focus ring verde ─────────────────────────────────────────── */
+.input-wrap:focus-within {
+  border-color: rgba(116,250,165,0.55) !important;
+  box-shadow: 0 0 0 3px rgba(116,250,165,0.08);
+}
+
+/* ── Glow no card featured ────────────────────────────────────────────────── */
+.card-featured {
+  box-shadow:
+    0 0 32px rgba(116,250,165,0.16),
+    0 8px 32px rgba(0,0,0,0.5);
+}
+
+/* ── Tooltip ──────────────────────────────────────────────────────────────── */
+.tooltip-content {
+  animation: scaleIn 0.15s cubic-bezier(.22,1,.36,1) both;
+  transform-origin: top left;
+}
+
+/* ── Tab active ───────────────────────────────────────────────────────────── */
+.tab-active {
+  background: var(--orbital) !important;
+  color: var(--noturno) !important;
+  font-weight: 700;
+}
+.tab-inactive {
+  background: rgba(255,255,255,0.05);
+  color: var(--muted);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.tab-inactive:hover {
+  background: rgba(255,255,255,0.09);
+  color: #cbd5e1;
+}
+
+/* ── Barra de progresso do funil ──────────────────────────────────────────── */
+.funnel-bar {
+  height: 3px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--orbital), var(--profundo));
+  transition: width 0.6s cubic-bezier(.22,1,.36,1);
+}
+
+/* ── Divisor de seção ─────────────────────────────────────────────────────── */
+.section-title::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 16px;
+  border-radius: 99px;
+  background: linear-gradient(to bottom, var(--orbital), var(--profundo));
+  margin-right: 10px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
