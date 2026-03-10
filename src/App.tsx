@@ -35,16 +35,19 @@ const fmtBRLk = (v: number) => {
 
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`
 
+// Converte string de input para número (aceita vírgula ou ponto como decimal)
+const toNum = (s: string): number => {
+  if (!s.trim()) return 0
+  // Permite formatos como "10.000" (mil separador) ou "10,5" (decimal)
+  const cleaned = s.replace(/\./g, '').replace(',', '.')
+  const n = parseFloat(cleaned)
+  return isNaN(n) ? 0 : n
+}
+
 // ─── Logo ─────────────────────────────────────────────────────────────────────
 function OrbionIcon({ size = 44 }: { size?: number }) {
   return (
-    <img
-      src="/logo.png"
-      alt="Orbion"
-      width={size}
-      height={size}
-      style={{ objectFit: 'contain' }}
-    />
+    <img src="/logo.png" alt="Orbion" width={size} height={size} style={{ objectFit: 'contain' }} />
   )
 }
 
@@ -64,11 +67,7 @@ function FieldTooltip({ text }: { text: string }) {
       {open && (
         <div
           className="tooltip-content absolute left-5 top-0 z-50 text-xs rounded-xl p-3 w-52 shadow-2xl leading-relaxed pointer-events-none"
-          style={{
-            background: '#0d1a2e',
-            border: `1px solid rgba(116,250,165,0.2)`,
-            color: '#94a3b8',
-          }}
+          style={{ background: '#0d1a2e', border: `1px solid rgba(116,250,165,0.2)`, color: '#94a3b8' }}
         >
           {text}
         </div>
@@ -78,26 +77,23 @@ function FieldTooltip({ text }: { text: string }) {
 }
 
 // ─── Campo de Input ───────────────────────────────────────────────────────────
+// Usa type="text" + inputMode="decimal" para evitar qualquer travamento do cursor
+// e permitir apagar/redigitar livremente.
 interface InputFieldProps {
   label: string
-  value: number
-  onChange: (v: number) => void
+  value: string
+  onChange: (v: string) => void
+  placeholder?: string
   prefix?: string
   suffix?: string
-  min?: number
-  max?: number
-  step?: number
   tooltip?: string
 }
 
-function InputField({ label, value, onChange, prefix, suffix, min = 0, max, step = 1, tooltip }: InputFieldProps) {
+function InputField({ label, value, onChange, placeholder, prefix, suffix, tooltip }: InputFieldProps) {
   return (
     <div className="mb-3">
       <div className="flex items-center gap-1.5 mb-1.5">
-        <span
-          className="text-[10px] font-semibold uppercase tracking-widest"
-          style={{ color: C.muted, letterSpacing: '0.1em' }}
-        >
+        <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: C.muted }}>
           {label}
         </span>
         {tooltip && <FieldTooltip text={tooltip} />}
@@ -105,10 +101,7 @@ function InputField({ label, value, onChange, prefix, suffix, min = 0, max, step
 
       <div
         className="input-wrap flex items-center rounded-xl overflow-hidden transition-all duration-200"
-        style={{
-          background: 'rgba(6,12,26,0.7)',
-          border: '1px solid rgba(71,85,105,0.4)',
-        }}
+        style={{ background: 'rgba(6,12,26,0.7)', border: '1px solid rgba(71,85,105,0.4)' }}
       >
         {prefix && (
           <span
@@ -119,16 +112,12 @@ function InputField({ label, value, onChange, prefix, suffix, min = 0, max, step
           </span>
         )}
         <input
-          type="number"
+          type="text"
+          inputMode="decimal"
           value={value}
-          min={min}
-          max={max}
-          step={step}
-          onChange={e => {
-            const n = parseFloat(e.target.value)
-            if (!isNaN(n)) onChange(Math.max(min ?? 0, n))
-          }}
-          className="flex-1 bg-transparent px-3 py-2.5 text-sm text-white outline-none"
+          placeholder={placeholder ?? '—'}
+          onChange={e => onChange(e.target.value)}
+          className="flex-1 bg-transparent px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-600"
           style={{ fontFamily: 'JetBrains Mono, monospace', minWidth: 0 }}
         />
         {suffix && (
@@ -144,72 +133,45 @@ function InputField({ label, value, onChange, prefix, suffix, min = 0, max, step
   )
 }
 
-// ─── Card de Resultado: DESTAQUE ──────────────────────────────────────────────
+// ─── Card Destaque (Faturamento) ──────────────────────────────────────────────
 function FeaturedCard({ title, value, icon }: { title: string; value: string; icon: React.ReactNode }) {
   return (
     <div
       className="card-featured rounded-2xl p-5 flex flex-col justify-between gap-3 anim-card-1"
-      style={{
-        background: `linear-gradient(135deg, ${C.orbital} 0%, #3dd68c 45%, ${C.profundo} 100%)`,
-      }}
+      style={{ background: `linear-gradient(135deg, ${C.orbital} 0%, #3dd68c 45%, ${C.profundo} 100%)` }}
     >
       <div className="flex items-start justify-between gap-2">
-        <span
-          className="text-[10px] font-bold uppercase tracking-[0.12em]"
-          style={{ color: '#0d3320' }}
-        >
+        <span className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: '#0d3320' }}>
           {title}
         </span>
-        <div
-          className="rounded-xl p-2 shrink-0"
-          style={{ background: 'rgba(10,17,35,0.18)', color: C.noturno }}
-        >
+        <div className="rounded-xl p-2 shrink-0" style={{ background: 'rgba(10,17,35,0.18)', color: C.noturno }}>
           {icon}
         </div>
       </div>
-      <span
-        className="font-mono text-3xl font-bold leading-none"
-        style={{ color: C.noturno }}
-      >
+      <span className="font-mono text-3xl font-bold leading-none" style={{ color: C.noturno }}>
         {value}
       </span>
     </div>
   )
 }
 
-// ─── Card de Resultado: NORMAL ────────────────────────────────────────────────
-function MetricCard({
-  title, value, subtitle, icon, animClass,
-}: {
+// ─── Card Métrica Normal ──────────────────────────────────────────────────────
+function MetricCard({ title, value, subtitle, icon, animClass }: {
   title: string; value: string; subtitle?: string; icon: React.ReactNode; animClass: string
 }) {
   return (
     <div className={`card-base rounded-2xl p-5 flex flex-col justify-between gap-2 cursor-default ${animClass}`}>
       <div className="flex items-start justify-between gap-2">
-        <span
-          className="text-[10px] font-semibold uppercase tracking-[0.11em] leading-tight"
-          style={{ color: C.faint }}
-        >
+        <span className="text-[10px] font-semibold uppercase tracking-[0.11em] leading-tight" style={{ color: C.faint }}>
           {title}
         </span>
-        <div
-          className="rounded-xl p-2 shrink-0"
-          style={{ background: 'rgba(116,250,165,0.08)', color: C.orbital }}
-        >
+        <div className="rounded-xl p-2 shrink-0" style={{ background: 'rgba(116,250,165,0.08)', color: C.orbital }}>
           {icon}
         </div>
       </div>
       <div>
-        <span
-          className="font-mono text-2xl font-bold text-white block leading-tight"
-        >
-          {value}
-        </span>
-        {subtitle && (
-          <span className="text-xs mt-1 block" style={{ color: C.faint }}>
-            {subtitle}
-          </span>
-        )}
+        <span className="font-mono text-2xl font-bold text-white block leading-tight">{value}</span>
+        {subtitle && <span className="text-xs mt-1 block" style={{ color: C.faint }}>{subtitle}</span>}
       </div>
     </div>
   )
@@ -227,21 +189,11 @@ function InsightCard({ type, title, description }: { type: 'warning' | 'success'
       }}
     >
       <div className="mt-0.5 shrink-0">
-        {isWarn
-          ? <AlertTriangle size={15} color="#fb923c" />
-          : <CheckCircle2  size={15} color={C.orbital} />
-        }
+        {isWarn ? <AlertTriangle size={15} color="#fb923c" /> : <CheckCircle2 size={15} color={C.orbital} />}
       </div>
       <div>
-        <p
-          className="text-sm font-semibold mb-0.5"
-          style={{ color: isWarn ? '#fb923c' : C.orbital }}
-        >
-          {title}
-        </p>
-        <p className="text-xs leading-relaxed" style={{ color: '#94a3b8' }}>
-          {description}
-        </p>
+        <p className="text-sm font-semibold mb-0.5" style={{ color: isWarn ? '#fb923c' : C.orbital }}>{title}</p>
+        <p className="text-xs leading-relaxed" style={{ color: '#94a3b8' }}>{description}</p>
       </div>
     </div>
   )
@@ -251,10 +203,7 @@ function InsightCard({ type, title, description }: { type: 'warning' | 'success'
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div
-      className="rounded-xl px-4 py-3 shadow-2xl"
-      style={{ background: '#0d1a2e', border: `1px solid rgba(116,250,165,0.25)` }}
-    >
+    <div className="rounded-xl px-4 py-3 shadow-2xl" style={{ background: '#0d1a2e', border: `1px solid rgba(116,250,165,0.25)` }}>
       <p className="text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: C.muted }}>{label}</p>
       <p className="font-mono font-bold text-base" style={{ color: C.orbital }}>{fmtBRL(payload[0].value)}</p>
     </div>
@@ -264,9 +213,7 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
 // ─── Título de Seção ──────────────────────────────────────────────────────────
 function SectionTitle({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <h2
-      className={`section-title flex items-center text-base font-bold text-white ${className}`}
-    >
+    <h2 className={`section-title flex items-center text-base font-bold text-white ${className}`}>
       {children}
     </h2>
   )
@@ -275,54 +222,89 @@ function SectionTitle({ children, className = '' }: { children: React.ReactNode;
 // ─── App ──────────────────────────────────────────────────────────────────────
 export default function App() {
 
-  // ── Estado: inputs básicos ──
-  const [investimento,       setInvestimento]       = useState(10000)
-  const [precoLead,          setPrecoLead]          = useState(50)
-  const [taxaAgendamento,    setTaxaAgendamento]    = useState(30)
-  const [taxaComparecimento, setTaxaComparecimento] = useState(70)
-  const [taxaConversao,      setTaxaConversao]      = useState(25)
-  const [ticketMedio,        setTicketMedio]        = useState(2000)
+  // ── Inputs básicos — iniciam VAZIOS ──
+  const [investimento,       setInvestimento]       = useState('')
+  const [precoLead,          setPrecoLead]          = useState('')
+  const [taxaAgendamento,    setTaxaAgendamento]    = useState('')
+  const [taxaComparecimento, setTaxaComparecimento] = useState('')
+  const [taxaConversao,      setTaxaConversao]      = useState('')
+  const [ticketMedio,        setTicketMedio]        = useState('')
 
-  // ── Estado: modo avançado ──
+  // ── Avançado — também iniciam vazios ──
   const [showAdvanced,    setShowAdvanced]    = useState(false)
-  const [taxaCrescimento, setTaxaCrescimento] = useState(8)
-  const [custoFixo,       setCustoFixo]       = useState(0)
-  const [ltvMeses,        setLtvMeses]        = useState(3)
+  const [taxaCrescimento, setTaxaCrescimento] = useState('')
+  const [custoFixo,       setCustoFixo]       = useState('')
+  const [ltvMeses,        setLtvMeses]        = useState('')
 
-  // ── Estado: projeção ──
+  // ── Período de projeção ──
   const [periodo, setPeriodo] = useState<6 | 12 | 24>(12)
+
+  // ── Verifica se há dados suficientes para calcular ──
+  const temDados = toNum(investimento) > 0 && toNum(precoLead) > 0 && toNum(ticketMedio) > 0
 
   // ── Cálculos do funil ──
   const m = useMemo(() => {
-    const leads        = precoLead > 0 ? investimento / precoLead : 0
-    const agendamentos = leads        * (taxaAgendamento    / 100)
-    const calls        = agendamentos * (taxaComparecimento / 100)
-    const vendas       = calls        * (taxaConversao      / 100)
-    const faturamento  = vendas       * ticketMedio
-    const custoTotal   = investimento + custoFixo
-    const cac          = vendas > 0      ? custoTotal  / vendas : 0
-    const roas         = investimento > 0 ? faturamento / investimento : 0
-    const custoPorCall = calls > 0       ? custoTotal  / calls : 0
+    const inv  = toNum(investimento)
+    const pl   = toNum(precoLead)
+    const ta   = toNum(taxaAgendamento)
+    const tc   = toNum(taxaComparecimento)
+    const tv   = toNum(taxaConversao)
+    const tm   = toNum(ticketMedio)
+    const cf   = toNum(custoFixo)
+    const ltv  = Math.max(1, toNum(ltvMeses) || 3)
+
+    const leads        = pl  > 0  ? inv / pl : 0
+    const agendamentos = leads     * (ta / 100)
+    const calls        = agendamentos * (tc / 100)
+    const vendas       = calls     * (tv / 100)
+    const faturamento  = vendas    * tm
+    const custoTotal   = inv + cf
+    const cac          = vendas > 0 ? custoTotal  / vendas : 0
+    const roas         = inv    > 0 ? faturamento / inv    : 0
+    const custoPorCall = calls  > 0 ? custoTotal  / calls  : 0
     const sdrs         = leads > 0 ? Math.max(1, Math.ceil(leads / SDR_CAPACITY))    : 0
     const closers      = calls > 0 ? Math.max(1, Math.ceil(calls / CLOSER_CAPACITY)) : 0
-    const ltvCac       = cac > 0 ? (ticketMedio * ltvMeses) / cac : 0
-    const cacPct       = ticketMedio > 0 ? (cac / ticketMedio) * 100 : 0
+    const ltvCac       = cac > 0 ? (tm * ltv) / cac : 0
+    const cacPct       = tm  > 0 ? (cac / tm) * 100  : 0
 
     return { leads, agendamentos, calls, vendas, faturamento, cac, roas, custoPorCall, sdrs, closers, ltvCac, cacPct }
   }, [investimento, precoLead, taxaAgendamento, taxaComparecimento, taxaConversao, ticketMedio, custoFixo, ltvMeses])
+
+  // ── Valor a exibir nos cards — "—" enquanto vazio ──
+  const d = {
+    faturamento:  temDados ? fmtBRL(m.faturamento)    : '—',
+    vendas:       temDados ? Math.round(m.vendas).toString() : '—',
+    leads:        temDados ? `${Math.round(m.leads)} leads gerados` : undefined,
+    cac:          temDados ? fmtBRL(m.cac)            : '—',
+    roas:         temDados ? `${m.roas.toFixed(2)}x`  : '—',
+    custoPorCall: temDados ? fmtBRL(m.custoPorCall)   : '—',
+    calls:        temDados ? `${Math.round(m.calls)} calls realizadas` : undefined,
+    equipe:       temDados ? `${plural(m.sdrs,'SDR','SDRs')} · ${plural(m.closers,'Closer','Closers')}` : '—',
+  }
+
+  // ── KPIs do header ──
+  const kpiHeader = [
+    { label: 'Faturamento', value: d.faturamento },
+    { label: 'ROAS',        value: d.roas },
+    { label: 'CAC',         value: d.cac },
+  ]
+
+  // ── Taxa de crescimento para exibição ──
+  const crescNum = toNum(taxaCrescimento) || 0
 
   // ── Projeção ──
   const projecao = useMemo(() =>
     Array.from({ length: periodo }, (_, i) => ({
       mes: `Mês ${i + 1}`,
-      faturamento: Math.round(m.faturamento * Math.pow(1 + taxaCrescimento / 100, i)),
+      faturamento: Math.round(m.faturamento * Math.pow(1 + crescNum / 100, i)),
     })),
-    [m.faturamento, taxaCrescimento, periodo]
+    [m.faturamento, crescNum, periodo]
   )
 
-  // ── Insights dinâmicos ──
+  // ── Insights — só exibe quando há dados ──
   type InsightType = { type: 'warning' | 'success'; title: string; description: string }
   const insights = useMemo<InsightType[]>(() => {
+    if (!temDados) return []
     const list: InsightType[] = []
 
     list.push(m.cacPct > 30
@@ -334,9 +316,9 @@ export default function App() {
 
     list.push(m.ltvCac >= 3
       ? { type: 'success', title: 'Ótima relação LTV/CAC',
-          description: `Sua relação LTV/CAC está em ${m.ltvCac.toFixed(1)}x — modelo de negócio sustentável e escalável. O mínimo recomendado é 3x.` }
+          description: `Sua relação LTV/CAC está em ${m.ltvCac.toFixed(1)}x — modelo sustentável e escalável. O mínimo recomendado é 3x.` }
       : { type: 'warning', title: 'LTV/CAC precisa melhorar',
-          description: `Sua relação LTV/CAC está em ${m.ltvCac.toFixed(1)}x. O ideal é acima de 3x. Reduza o CAC ou aumente a retenção dos clientes.` }
+          description: `Sua relação LTV/CAC está em ${m.ltvCac.toFixed(1)}x. O ideal é acima de 3x. Reduza o CAC ou aumente a retenção.` }
     )
 
     if (m.roas > 0 && m.roas < 2)
@@ -346,25 +328,27 @@ export default function App() {
       list.push({ type: 'success', title: 'ROAS excelente',
         description: `ROAS de ${m.roas.toFixed(2)}x — excelente retorno em mídia! Continue escalando esse investimento.` })
 
-    if (taxaComparecimento < 50)
+    const tc = toNum(taxaComparecimento)
+    if (tc > 0 && tc < 50)
       list.push({ type: 'warning', title: 'Taxa de comparecimento baixa',
-        description: `Apenas ${taxaComparecimento}% dos agendados comparecem. Implemente lembretes automáticos e confirmações de presença.` })
+        description: `Apenas ${tc}% dos agendados comparecem. Implemente lembretes automáticos e confirmações de presença.` })
 
     return list
-  }, [m, taxaComparecimento])
+  }, [m, temDados, taxaComparecimento])
 
-  // ── Funil de etapas ──
+  // ── Funil visual ──
   const funnelSteps = [
-    { label: 'Leads',         value: Math.round(m.leads),        pct: null,                 ref: Math.round(m.leads) },
-    { label: 'Agendamentos',  value: Math.round(m.agendamentos), pct: taxaAgendamento,       ref: Math.round(m.leads) },
-    { label: 'Calls',         value: Math.round(m.calls),        pct: taxaComparecimento,    ref: Math.round(m.leads) },
-    { label: 'Vendas',        value: Math.round(m.vendas),       pct: taxaConversao,         ref: Math.round(m.leads) },
+    { label: 'Leads',        value: Math.round(m.leads),        pct: null,                       ref: Math.round(m.leads) },
+    { label: 'Agendamentos', value: Math.round(m.agendamentos), pct: toNum(taxaAgendamento),     ref: Math.round(m.leads) },
+    { label: 'Calls',        value: Math.round(m.calls),        pct: toNum(taxaComparecimento),  ref: Math.round(m.leads) },
+    { label: 'Vendas',       value: Math.round(m.vendas),       pct: toNum(taxaConversao),       ref: Math.round(m.leads) },
   ]
 
+  // ─── JSX ─────────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen">
 
-      {/* ══ HEADER ════════════════════════════════════════════════════════════ */}
+      {/* ══ HEADER ══════════════════════════════════════════════════════════════ */}
       <header
         className="anim-header pt-10 pb-8 px-4 text-center relative overflow-hidden"
         style={{
@@ -372,26 +356,18 @@ export default function App() {
           borderBottom: `1px solid rgba(116,250,165,0.1)`,
         }}
       >
-        {/* Glow decorativo no fundo do header */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(ellipse 60% 80% at 50% 0%, rgba(116,250,165,0.07) 0%, transparent 70%)',
-          }}
-        />
+        <div className="absolute inset-0 pointer-events-none" style={{
+          background: 'radial-gradient(ellipse 60% 80% at 50% 0%, rgba(116,250,165,0.07) 0%, transparent 70%)',
+        }} />
 
         <div className="relative z-10 max-w-5xl mx-auto">
-          {/* Logo + Título */}
           <div className="flex items-center justify-center gap-4 mb-3">
             <OrbionIcon size={52} />
             <div className="text-left">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] mb-0.5" style={{ color: C.orbital }}>
                 Orbion Analytics
               </p>
-              <h1
-                className="text-2xl md:text-[2rem] font-extrabold leading-tight text-white"
-                style={{ letterSpacing: '-0.02em' }}
-              >
+              <h1 className="text-2xl md:text-[2rem] font-extrabold leading-tight text-white" style={{ letterSpacing: '-0.02em' }}>
                 Calculadora de Métricas
               </h1>
             </div>
@@ -401,109 +377,102 @@ export default function App() {
             Projete o desempenho do seu funil de vendas com precisão profissional
           </p>
 
-          {/* KPIs rápidos no topo — visão geral imediata */}
+          {/* KPIs rápidos */}
           <div
             className="mt-6 inline-flex items-center gap-6 rounded-2xl px-6 py-3"
             style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
           >
-            {[
-              { label: 'Faturamento', value: fmtBRL(m.faturamento) },
-              { label: 'ROAS',        value: `${m.roas.toFixed(2)}x` },
-              { label: 'CAC',         value: fmtBRL(m.cac) },
-            ].map((kpi, i) => (
+            {kpiHeader.map((kpi, i) => (
               <div key={i} className={i > 0 ? 'pl-6 border-l' : ''} style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
                 <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: C.muted }}>{kpi.label}</p>
-                <p className="font-mono font-bold text-sm text-white mt-0.5">{kpi.value}</p>
+                <p className="font-mono font-bold text-sm mt-0.5" style={{ color: temDados ? '#fff' : C.faint }}>{kpi.value}</p>
               </div>
             ))}
           </div>
         </div>
       </header>
 
-      {/* ══ CONTEÚDO PRINCIPAL ════════════════════════════════════════════════ */}
+      {/* ══ CONTEÚDO ════════════════════════════════════════════════════════════ */}
       <main className="max-w-5xl mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row gap-6 items-start">
 
-          {/* ── Coluna Esquerda ────────────────────────────────────────────── */}
+          {/* ── Coluna esquerda ─────────────────────────────────────────────── */}
           <div className="w-full lg:w-[268px] shrink-0 flex flex-col gap-4">
 
             {/* Painel de inputs */}
             <div className="card-base rounded-2xl p-5 anim-panel">
-              <p
-                className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4"
-                style={{ color: C.orbital }}
-              >
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4" style={{ color: C.orbital }}>
                 Dados de Entrada
               </p>
 
               <InputField label="Investimento Mensal" value={investimento} onChange={setInvestimento}
-                prefix="R$" step={500} tooltip="Total investido em tráfego pago por mês." />
+                prefix="R$" placeholder="Ex: 10000"
+                tooltip="Total investido em tráfego pago por mês." />
               <InputField label="Preço por Lead" value={precoLead} onChange={setPrecoLead}
-                prefix="R$" step={5} tooltip="Custo médio para gerar um lead qualificado." />
+                prefix="R$" placeholder="Ex: 50"
+                tooltip="Custo médio para gerar um lead qualificado." />
               <InputField label="Taxa de Agendamento" value={taxaAgendamento} onChange={setTaxaAgendamento}
-                suffix="%" min={0} max={100} tooltip="% dos leads que agendam uma call de vendas." />
+                suffix="%" placeholder="Ex: 30"
+                tooltip="% dos leads que agendam uma call de vendas." />
               <InputField label="Taxa de Comparecimento" value={taxaComparecimento} onChange={setTaxaComparecimento}
-                suffix="%" min={0} max={100} tooltip="% dos agendamentos que realmente comparecem." />
+                suffix="%" placeholder="Ex: 70"
+                tooltip="% dos agendamentos que realmente comparecem." />
               <InputField label="Taxa de Conversão" value={taxaConversao} onChange={setTaxaConversao}
-                suffix="%" min={0} max={100} tooltip="% das calls realizadas que viram venda." />
+                suffix="%" placeholder="Ex: 25"
+                tooltip="% das calls realizadas que viram venda." />
               <InputField label="Ticket Médio" value={ticketMedio} onChange={setTicketMedio}
-                prefix="R$" step={100} tooltip="Valor médio de cada venda realizada." />
+                prefix="R$" placeholder="Ex: 2000"
+                tooltip="Valor médio de cada venda realizada." />
 
-              {/* Modo avançado */}
+              {/* Avançado */}
               {showAdvanced && (
-                <div
-                  className="mt-3 pt-3 border-t flex flex-col gap-0"
-                  style={{ borderColor: 'rgba(116,250,165,0.1)' }}
-                >
+                <div className="mt-3 pt-3 border-t" style={{ borderColor: 'rgba(116,250,165,0.1)' }}>
                   <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-3" style={{ color: C.orbital }}>
                     Avançado
                   </p>
                   <InputField label="Crescimento Mensal" value={taxaCrescimento} onChange={setTaxaCrescimento}
-                    suffix="%" min={0} max={100} step={0.5} tooltip="Taxa de crescimento composto na projeção." />
+                    suffix="%" placeholder="Ex: 8"
+                    tooltip="Taxa de crescimento composto aplicada à projeção." />
                   <InputField label="Custo Fixo da Equipe" value={custoFixo} onChange={setCustoFixo}
-                    prefix="R$" step={500} tooltip="Salários e encargos mensais da equipe." />
+                    prefix="R$" placeholder="Ex: 5000"
+                    tooltip="Salários e encargos mensais da equipe de vendas." />
                   <InputField label="Meses de LTV" value={ltvMeses} onChange={setLtvMeses}
-                    suffix="meses" min={1} max={60} tooltip="Tempo médio de permanência de um cliente." />
+                    suffix="meses" placeholder="Ex: 3"
+                    tooltip="Tempo médio de permanência de um cliente ativo." />
                 </div>
               )}
 
               <button
                 onClick={() => setShowAdvanced(p => !p)}
                 className="w-full mt-3 py-2.5 text-[11px] font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-all duration-200"
-                style={{
-                  background: 'rgba(116,250,165,0.06)',
-                  border: `1px solid rgba(116,250,165,0.18)`,
-                  color: C.orbital,
-                }}
+                style={{ background: 'rgba(116,250,165,0.06)', border: `1px solid rgba(116,250,165,0.18)`, color: C.orbital }}
               >
                 {showAdvanced
                   ? <><ChevronUp size={13} /> Ocultar modo avançado</>
-                  : <><ChevronDown size={13} /> Modo avançado</>
-                }
+                  : <><ChevronDown size={13} /> Modo avançado</>}
               </button>
             </div>
 
-            {/* Mini funil */}
+            {/* Funil de conversão */}
             <div className="card-base rounded-2xl p-5 anim-funnel">
               <p className="text-[10px] font-bold uppercase tracking-[0.15em] mb-4" style={{ color: C.orbital }}>
                 Funil de Conversão
               </p>
-
               <div className="flex flex-col gap-3.5">
                 {funnelSteps.map((step, i) => (
                   <div key={i}>
                     <div className="flex justify-between items-baseline mb-1.5">
                       <span className="text-xs font-medium" style={{ color: '#94a3b8' }}>{step.label}</span>
                       <div className="flex items-center gap-2">
-                        {step.pct !== null && (
-                          <span
-                            className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
-                            style={{ background: 'rgba(116,250,165,0.08)', color: C.orbital }}
-                          >
+                        {step.pct !== null && step.pct > 0 && (
+                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md"
+                            style={{ background: 'rgba(116,250,165,0.08)', color: C.orbital }}>
                             {step.pct}%
                           </span>
                         )}
-                        <span className="font-mono text-sm font-bold text-white">{step.value}</span>
+                        <span className="font-mono text-sm font-bold" style={{ color: temDados ? '#fff' : C.faint }}>
+                          {temDados ? step.value : '—'}
+                        </span>
                       </div>
                     </div>
                     <div className="h-[3px] rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
@@ -518,77 +487,42 @@ export default function App() {
             </div>
           </div>
 
-          {/* ── Coluna Direita ─────────────────────────────────────────────── */}
+          {/* ── Coluna direita ──────────────────────────────────────────────── */}
           <div className="flex-1 min-w-0 flex flex-col gap-5">
 
-            {/* Resultados */}
+            {/* Cards de resultados */}
             <div>
               <SectionTitle className="mb-4">Resultados Mensais</SectionTitle>
-
               <div className="grid grid-cols-2 gap-3">
-                {/* Card destaque — ocupa a coluna inteira na linha 1 */}
                 <div className="col-span-2 sm:col-span-1">
-                  <FeaturedCard
-                    title="Faturamento"
-                    value={fmtBRL(m.faturamento)}
-                    icon={<DollarSign size={17} />}
-                  />
+                  <FeaturedCard title="Faturamento" value={d.faturamento} icon={<DollarSign size={17} />} />
                 </div>
-
-                <MetricCard animClass="anim-card-2"
-                  title="Número de Vendas"
-                  value={Math.round(m.vendas).toString()}
-                  subtitle={`${Math.round(m.leads)} leads gerados`}
-                  icon={<ShoppingCart size={17} />}
-                />
-
-                <MetricCard animClass="anim-card-3"
-                  title="CAC"
-                  value={fmtBRL(m.cac)}
-                  subtitle="Custo de Aquisição"
-                  icon={<Target size={17} />}
-                />
-
-                <MetricCard animClass="anim-card-4"
-                  title="ROAS"
-                  value={`${m.roas.toFixed(2)}x`}
-                  subtitle="Return on Ad Spend"
-                  icon={<TrendingUp size={17} />}
-                />
-
-                <MetricCard animClass="anim-card-5"
-                  title="Custo por Call"
-                  value={fmtBRL(m.custoPorCall)}
-                  subtitle={`${Math.round(m.calls)} calls realizadas`}
-                  icon={<Phone size={17} />}
-                />
-
-                <MetricCard animClass="anim-card-6"
-                  title="Equipe Necessária"
-                  value={`${plural(m.sdrs,'SDR','SDRs')} · ${plural(m.closers,'Closer','Closers')}`}
-                  subtitle="Para essa operação"
-                  icon={<Users size={17} />}
-                />
+                <MetricCard animClass="anim-card-2" title="Número de Vendas"
+                  value={d.vendas} subtitle={d.leads} icon={<ShoppingCart size={17} />} />
+                <MetricCard animClass="anim-card-3" title="CAC"
+                  value={d.cac} subtitle="Custo de Aquisição" icon={<Target size={17} />} />
+                <MetricCard animClass="anim-card-4" title="ROAS"
+                  value={d.roas} subtitle="Return on Ad Spend" icon={<TrendingUp size={17} />} />
+                <MetricCard animClass="anim-card-5" title="Custo por Call"
+                  value={d.custoPorCall} subtitle={d.calls} icon={<Phone size={17} />} />
+                <MetricCard animClass="anim-card-6" title="Equipe Necessária"
+                  value={d.equipe} subtitle="Para essa operação" icon={<Users size={17} />} />
               </div>
             </div>
 
-            {/* Projeção */}
+            {/* Gráfico de projeção */}
             <div className="card-base rounded-2xl p-5 anim-chart">
-              {/* Tabs */}
               <div className="flex items-center justify-between mb-4">
                 <p className="text-sm font-bold text-white">
                   Projeção de Faturamento
                   <span className="font-mono text-xs ml-2" style={{ color: C.muted }}>
-                    ({periodo} meses · +{taxaCrescimento}%/mês)
+                    ({periodo} meses{crescNum > 0 ? ` · +${crescNum}%/mês` : ''})
                   </span>
                 </p>
                 <div className="flex gap-1.5">
                   {([6, 12, 24] as const).map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPeriodo(p)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 ${periodo === p ? 'tab-active' : 'tab-inactive'}`}
-                    >
+                    <button key={p} onClick={() => setPeriodo(p)}
+                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 ${periodo === p ? 'tab-active' : 'tab-inactive'}`}>
                       {p}m
                     </button>
                   ))}
@@ -600,33 +534,20 @@ export default function App() {
                   <defs>
                     <linearGradient id="gradGreen" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%"   stopColor={C.orbital} stopOpacity={0.25} />
-                      <stop offset="100%" stopColor={C.orbital} stopOpacity={0.0} />
+                      <stop offset="100%" stopColor={C.orbital} stopOpacity={0.0}  />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis
-                    dataKey="mes"
+                  <XAxis dataKey="mes"
                     tick={{ fill: C.faint, fontSize: 10, fontFamily: 'Plus Jakarta Sans, sans-serif' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.07)' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tickFormatter={fmtBRLk}
+                    axisLine={{ stroke: 'rgba(255,255,255,0.07)' }} tickLine={false} />
+                  <YAxis tickFormatter={fmtBRLk}
                     tick={{ fill: C.faint, fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}
-                    axisLine={false}
-                    tickLine={false}
-                    width={58}
-                  />
+                    axisLine={false} tickLine={false} width={58} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Area
-                    type="monotone"
-                    dataKey="faturamento"
-                    stroke={C.orbital}
-                    strokeWidth={2}
-                    fill="url(#gradGreen)"
-                    dot={false}
-                    activeDot={{ r: 5, fill: C.orbital, stroke: C.noturno, strokeWidth: 2 }}
-                  />
+                  <Area type="monotone" dataKey="faturamento"
+                    stroke={C.orbital} strokeWidth={2} fill="url(#gradGreen)"
+                    dot={false} activeDot={{ r: 5, fill: C.orbital, stroke: C.noturno, strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -634,22 +555,28 @@ export default function App() {
             {/* Insights */}
             <div className="anim-insights">
               <SectionTitle className="mb-3">Insights e Recomendações</SectionTitle>
-              <div className="flex flex-col gap-2.5">
-                {insights.map((ins, i) => (
-                  <InsightCard key={i} {...ins} />
-                ))}
-              </div>
+              {insights.length > 0 ? (
+                <div className="flex flex-col gap-2.5">
+                  {insights.map((ins, i) => <InsightCard key={i} {...ins} />)}
+                </div>
+              ) : (
+                <div
+                  className="rounded-2xl p-6 text-center"
+                  style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.08)' }}
+                >
+                  <p className="text-sm" style={{ color: C.faint }}>
+                    Preencha os dados de entrada para ver os insights e recomendações.
+                  </p>
+                </div>
+              )}
             </div>
 
           </div>
         </div>
       </main>
 
-      {/* ══ FOOTER ════════════════════════════════════════════════════════════ */}
-      <footer
-        className="mt-10 py-5 text-center text-[11px] border-t"
-        style={{ color: C.faint, borderColor: 'rgba(116,250,165,0.07)' }}
-      >
+      {/* ══ FOOTER ══════════════════════════════════════════════════════════════ */}
+      <footer className="mt-10 py-5 text-center text-[11px] border-t" style={{ color: C.faint, borderColor: 'rgba(116,250,165,0.07)' }}>
         © {new Date().getFullYear()} Orbion · Calculadora de Métricas de Funil de Vendas
       </footer>
     </div>
